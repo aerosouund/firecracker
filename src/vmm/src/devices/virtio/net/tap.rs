@@ -20,6 +20,7 @@ use vmm_sys_util::ioctl_iow_nr;
 use crate::devices::virtio::iovec::IoVecBuffer;
 use crate::devices::virtio::net::device::vnet_hdr_len;
 use crate::devices::virtio::net::generated;
+use crate::vstate::memory::{mark_dirty_host,GuestMemoryMmap};
 
 // As defined in the Linux UAPI:
 // https://elixir.bootlin.com/linux/v4.17/source/include/uapi/linux/if.h#L33
@@ -144,10 +145,10 @@ impl NetDevBackend {
         }
     }
 
-    pub fn read_iovec(&mut self, buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
+    pub fn read_iovec(&mut self, mem: &GuestMemoryMmap, buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
         match self {
-            NetDevBackend::Passt(passt) => passt.read_iovec(buffer),
-            NetDevBackend::Tap(tap) => tap.read_iovec(buffer),
+            NetDevBackend::Passt(passt) => passt.read_iovec(mem, buffer),
+            NetDevBackend::Tap(tap) => tap.read_iovec(mem, buffer),
         }
     }
 
@@ -178,7 +179,7 @@ impl PasstBackend {
         })
     }
 
-    fn read_iovec(&mut self, buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
+    fn read_iovec(&mut self, mem: &GuestMemoryMmap, buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
         let iov = buffer.as_mut_ptr();
         let iovcnt = buffer.len().try_into().unwrap();
 
@@ -230,6 +231,19 @@ impl PasstBackend {
         if ret == -1 {
             return Err(IoError::last_os_error());
         }
+
+        // `readv` fills the `iovec`s in order, so the bytes written are the first `read` bytes of
+        // `iovs`.
+        let mut remaining = usize::try_from(ret).unwrap();
+        for i in buffer {
+            if remaining == 0 {
+                break;
+            }
+            let len = remaining.min(i.iov_len);
+            mark_dirty_host(mem, i.iov_base.cast(), len);
+            remaining -= len;
+        }
+        assert_eq!(remaining, 0, "readv returned more than the iovecs hold");
 
         Ok(usize::try_from(ret + vnet_hdr_len().cast_signed()).unwrap())
     }
@@ -404,7 +418,10 @@ impl Tap {
     }
 
     /// Read from tap to an `IoVecBufferMut`
-    pub(crate) fn read_iovec(&mut self, buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
+    /// add dirty page tracking here and in the enum definition in general
+    pub(crate) fn read_iovec(&mut self,
+        mem: &GuestMemoryMmap,
+        buffer: &mut [libc::iovec]) -> Result<usize, IoError> {
         let iov = buffer.as_mut_ptr();
         let iovcnt = buffer.len().try_into().unwrap();
 
@@ -414,6 +431,19 @@ impl Tap {
         if ret == -1 {
             return Err(IoError::last_os_error());
         }
+
+        // `readv` fills the `iovec`s in order, so the bytes written are the first `read` bytes of
+        // `iovs`.
+        let mut remaining = usize::try_from(ret).unwrap();
+        for i in buffer {
+            if remaining == 0 {
+                break;
+            }
+            let len = remaining.min(i.iov_len);
+            mark_dirty_host(mem, i.iov_base.cast(), len);
+            remaining -= len;
+        }
+        assert_eq!(remaining, 0, "readv returned more than the iovecs hold");
         Ok(usize::try_from(ret).unwrap())
     }
 

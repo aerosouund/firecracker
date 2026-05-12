@@ -311,7 +311,6 @@ impl<const L: u16> IovDeque<L> {
     ///
     /// Only for tests: `IoVecBufferMut` does not hand out its `iovec`s for writing, so that
     /// every write into guest memory goes through a path that marks it dirty.
-    #[cfg(test)]
     pub fn as_mut_slice(&mut self) -> &mut [iovec] {
         // SAFETY: Here we create a slice out of the existing elements in the buffer (not the whole
         // allocated memory). That means that we can:
