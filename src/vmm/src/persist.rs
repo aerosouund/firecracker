@@ -515,7 +515,7 @@ fn apply_device_overrides<Tr>(
     for entry in &params.network_overrides {
         device_state_mut(&mut devices.net_devices, &entry.iface_id)
             .ok_or(SnapshotStateFromFileError::UnknownNetworkDevice)?
-            .tap_if_name
+            .backend_identifier
             .clone_from(&entry.host_dev_name);
     }
     if let Some(entry) = &params.vsock_override {
@@ -712,6 +712,7 @@ mod tests {
     use crate::devices::virtio::block::CacheType;
     use crate::devices::virtio::mem::device::test_utils::default_hotpluggable_region;
     use crate::mem_backend::receive_handshake;
+    use crate::devices::virtio::net::device::NetDevBackendType;
     use crate::snapshot::Persist;
     use crate::vmm_config::balloon::BalloonDeviceConfig;
     use crate::vmm_config::memory_hotplug::MemoryHotplugConfig;
@@ -759,6 +760,7 @@ mod tests {
             rx_rate_limiter: None,
             tx_rate_limiter: None,
             dmb_size_mib: None,
+            backend_type: NetDevBackendType::Tap("hostname".to_string()),
         };
         insert_net_device(
             &mut vmm,
