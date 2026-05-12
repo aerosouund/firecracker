@@ -1006,6 +1006,7 @@ mod tests {
     use crate::device_manager::tests::{make_hotplug_block_cfg, pci_devices};
     use crate::device_manager::{HotplugDeviceConfig, VirtioDevices};
     use crate::devices::virtio::block::CacheType;
+    use crate::devices::virtio::net::device::NetDevBackendType;
     use crate::mmds::data_store::MmdsVersion;
     use crate::pci::PciDevice;
     use crate::pci::pcie_cap::{
@@ -1065,6 +1066,7 @@ mod tests {
                 rx_rate_limiter: None,
                 tx_rate_limiter: None,
                 dmb_size_mib: None,
+                backend_type: NetDevBackendType::Tap(String::from("hostname")),
             };
             insert_net_device_with_mmds(
                 &mut vmm,

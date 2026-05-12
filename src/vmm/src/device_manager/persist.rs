@@ -703,6 +703,7 @@ mod tests {
     #[cfg(target_arch = "aarch64")]
     use crate::device_manager::tests::default_device_manager;
     use crate::devices::virtio::block::CacheType;
+    use crate::devices::virtio::net::device::NetDevBackendType;
     use crate::resources::VmmConfig;
     #[cfg(target_arch = "aarch64")]
     use crate::test_utils::arch_mem_raw;
@@ -905,6 +906,7 @@ mod tests {
                 rx_rate_limiter: None,
                 tx_rate_limiter: None,
                 dmb_size_mib: None,
+                backend_type: NetDevBackendType::Tap("hostname".to_string()),
             };
             insert_net_device_with_mmds(
                 &mut vmm,

@@ -544,10 +544,12 @@ pub mod tests {
     }
 
     #[test]
-    fn test_writev_to_tap() {
-        let tap = Tap::open_named("").unwrap();
-        enable(&tap);
-        let tap_traffic_simulator = TapTrafficSimulator::new(if_index(&tap));
+    fn test_write_iovec() {
+        let tap_dev = Tap::open_named("").unwrap();
+        let if_name = tap_dev.if_name;
+        let mut tap = NetDevBackend::Tap(Tap::open_named("").unwrap());
+        enable(&if_name);
+        let tap_traffic_simulator = TapTrafficSimulator::new(&tap);
 
         let mut fragment1 = vmm_sys_util::rand::rand_bytes(PAYLOAD_SIZE);
         fragment1.as_mut_slice()[..generated::ETH_HLEN as usize]
@@ -555,7 +557,7 @@ pub mod tests {
         let fragment2 = vmm_sys_util::rand::rand_bytes(PAYLOAD_SIZE);
         let fragment3 = vmm_sys_util::rand::rand_bytes(PAYLOAD_SIZE);
 
-        let scattered = IoVecBuffer::from(vec![
+        let mut scattered = IoVecBuffer::from(vec![
             fragment1.as_slice(),
             fragment2.as_slice(),
             fragment3.as_slice(),
@@ -581,10 +583,13 @@ pub mod tests {
     }
 
     #[test]
-    fn test_readv_from_tap() {
-        let tap = Tap::open_named("").unwrap();
-        enable(&tap);
-        let tap_traffic_simulator = TapTrafficSimulator::new(if_index(&tap));
+    fn test_read_iovec() {
+        let tap_dev = Tap::open_named("").unwrap();
+        let if_name = tap_dev.if_name;
+        let mut tap = NetDevBackend::Tap(Tap::open_named(if_name).unwrap());
+        enable(&if_name);
+
+        let tap_traffic_simulator = TapTrafficSimulator::new(&tap);
 
         // Two write-only descriptor chains of one descriptor each, in guest memory, with the
         // first one holding exactly the virtio-net header and the first half of the payload.

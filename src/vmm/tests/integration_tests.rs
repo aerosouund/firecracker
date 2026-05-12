@@ -19,6 +19,7 @@ use vmm::arch::host_page_size;
 use vmm::arch::x86_64::generated::msr_index::{MSR_CSTAR, MSR_LSTAR, MSR_STAR};
 use vmm::builder::build_and_boot_microvm;
 use vmm::devices::virtio::block::CacheType;
+use vmm::devices::virtio::net::device::NetDevBackendType;
 use vmm::persist::{
     GuestMemoryFromFileError, MicrovmState, MicrovmStateError, RestoreFromSnapshotError,
     RestoreFromSnapshotGuestMemoryError, VirtioDevicesState, VmInfo, snapshot_state_sanity_check,
@@ -846,6 +847,7 @@ fn test_preboot_load_snap_disallowed_after_boot_resources() {
         rx_rate_limiter: None,
         tx_rate_limiter: None,
         dmb_size_mib: None,
+        backend_type: NetDevBackendType::Tap(String::new()),
     });
     verify_load_snap_disallowed_after_boot_resources(req, "InsertNetworkDevice");
 
